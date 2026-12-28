@@ -564,7 +564,7 @@ describe("App — identity-changed / blocked contact", () => {
     expect((getByTestId("sc-composer") as HTMLTextAreaElement).disabled).toBe(true);
   });
 
-  it("a blocked contact uploads NO blob even via the image path (nothing leaves the device — C4/Codex)", async () => {
+  it("a blocked contact uploads NO blob even via the image path (nothing leaves the device)", async () => {
     const h = makeHarness();
     // Count uploads so we can assert the image path never touches the relay when blocked.
     let uploads = 0;

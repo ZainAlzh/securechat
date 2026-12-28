@@ -158,7 +158,7 @@ describe("message", () => {
   });
 
   it("rejects a recipientId<->recipientKeyId pairing swap even when both SETS match (H5/C3)", async () => {
-    // Codex review: a set-only check would pass if the keys are the right set but
+    // Security invariant: a set-only check would pass if the keys are the right set but
     // paired to the WRONG users. The binding must be the (userId,keyId) PAIRS.
     await ready();
     const alice = generateIdentity("alice");

@@ -145,7 +145,7 @@ def test_init_schema_migrates_legacy_identity_without_kdf_nonce(tmp_path):
 # Legacy DB with an EXISTING pending rotation (no kdf_nonce) is recoverable.    #
 # --------------------------------------------------------------------------- #
 def test_migration_cancels_legacy_pending_without_nonce(tmp_path):
-    """Codex review finding 1: a rotation already PENDING before this upgrade has a
+    """Security migration invariant: a rotation already PENDING before this upgrade has a
     NULL kdf_nonce. Confirming it would try to write NULL into identity.kdf_nonce
     (NOT NULL) -> IntegrityError, permanently send-blocking the account. The
     migration must CANCEL such legacy pending rows so the account is recoverable
@@ -213,7 +213,7 @@ def test_migration_cancels_legacy_pending_without_nonce(tmp_path):
 
 
 def test_migration_self_heals_existing_nonce_column_with_stuck_pending(tmp_path):
-    """Codex review finding 2: the cancel step must self-heal a DB that ALREADY has
+    """Security migration invariant: the cancel step must self-heal a DB that ALREADY has
     the kdf_nonce column but still carries a nonce-less pending row (reachable after
     an interim add-column-only build or an interrupted migration). The cancel runs
     UNCONDITIONALLY (not only in the ADD-COLUMN branch), so init_schema() recovers

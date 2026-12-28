@@ -101,7 +101,7 @@ export function decryptMessage(
     throw new Error("decryptMessage: recipientIds context mismatch");
   }
   // Bind the (recipientId, recipientKeyId) PAIRS, not just the two sets independently
-  // (Codex review / spec H5/C3): a set-only check would pass a message whose key set is
+  // (spec H5/C3): a set-only check would pass a message whose key set is
   // right but paired to the WRONG users. recipientIds/recipientKeyIds are positionally
   // paired in the canonical payload, and the messages store builds the expected arrays
   // paired by userId, so comparing zipped pairs is the correct, order-independent bind.

@@ -147,7 +147,7 @@ class Db:
         # in-memory DB (':memory:') silently keeps its own journal mode — harmless,
         # since there is no cross-connection concurrency to coordinate there.
         #
-        # Concurrency note (Codex review): this SHARED connection (opened
+        # Concurrency note: this SHARED connection (opened
         # check_same_thread=False) is what the simple per-request reads AND the
         # simple writes (insert_message / upsert_identity / append_key_history) use
         # across threadpool threads; the stdlib sqlite3 module serializes statements
@@ -278,13 +278,13 @@ class Db:
         # A rotation that was already PENDING before this upgrade has a NULL
         # kdf_nonce (it was accepted before the column existed). Confirming it would
         # try to write NULL into identity.kdf_nonce (NOT NULL) -> IntegrityError,
-        # leaving the account permanently send-blocked with no recovery path (Codex
-        # review finding 1). CANCEL those legacy pending rows so the user can submit
+        # leaving the account permanently send-blocked with no recovery path.
+        # CANCEL those legacy pending rows so the user can submit
         # a fresh rotation that carries a nonce — same recovery posture as before
         # this fix existed. Run this UNCONDITIONALLY (not only in the ADD-COLUMN
         # branch) so it ALSO self-heals a DB that already has the column from an
-        # interim add-column-only build or an interrupted migration (Codex review
-        # finding 2). It is idempotent (a no-op once no such row remains) and can
+        # interim add-column-only build or an interrupted migration.
+        # It is idempotent (a no-op once no such row remains) and can
         # NEVER cancel a legitimate post-upgrade pending row: the API always passes
         # the nonce (api.py identity_rotate) and append_key_history rejects a
         # pending row without one, so a non-NULL nonce is guaranteed on new pendings.

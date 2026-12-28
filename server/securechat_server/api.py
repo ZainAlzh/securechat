@@ -329,8 +329,8 @@ def build_api(
     router.bootstrap_hits = bootstrap_hits  # type: ignore[attr-defined] (test introspection)
     # Per-IP gate for the OTHER pre-auth route (POST /auth/challenge) — its own counter
     # so the two pre-auth routes do not borrow each other's budget. Same shape; holds
-    # only {src_ip: [window_start, count]} (Codex finding — that route spawns `tailscale
-    # whois` and accreted session/challenge state with no throttle).
+    # only {src_ip: [window_start, count]} (guards against unbounded `tailscale
+    # whois` subprocess spawning and unthrottled session/challenge state accretion).
     challenge_hits: dict[str, list[float]] = {}
     router.challenge_hits = challenge_hits  # type: ignore[attr-defined] (test introspection)
     # Guards the in-process rate-limit counters' sweep + read-modify-write against the
@@ -410,7 +410,7 @@ def build_api(
 
     def _challenge_rate_ok(src_ip: str, now: float) -> bool:
         """Pre-auth gate for `POST /auth/challenge` — the OTHER pre-auth, whois-spawning
-        route (Codex finding: previously un-throttled while its sibling was gated). Same
+        route (throttled symmetrically with its sibling `/identity/bootstrap`). Same
         fixed-window posture/knobs, its own per-IP counter so the two routes do not
         borrow each other's budget."""
         return _rate_ok(challenge_hits, src_ip, now, bootstrap_rate_window_s, bootstrap_rate_max)
@@ -645,7 +645,7 @@ def build_api(
         _enforce_origin(request)
         # Per-IP rate gate BEFORE _resolve (which spawns `tailscale whois`): bounds the
         # whois subprocess + session/challenge accretion rate for this pre-auth route,
-        # mirroring the sibling /identity/bootstrap. 429 over the cap. (Codex finding.)
+        # mirroring the sibling /identity/bootstrap. 429 over the cap.
         src_ip = _client_ip(request)
         if not _challenge_rate_ok(src_ip, time_fn()):
             raise HTTPException(status_code=429, detail="rate limited")
@@ -803,8 +803,8 @@ def build_api(
         #    GETs, so we cannot REQUIRE it without breaking the legitimate reload).
         if origin is not None and origin != expected_origin:
             raise HTTPException(status_code=403, detail="forbidden")
-        # Rate-limit BEFORE the (potentially subprocess-spawning) whois resolve
-        # (Codex finding): `_resolve` -> `resolve_account` runs `tailscale whois` for
+        # Rate-limit BEFORE the (potentially subprocess-spawning) whois resolve:
+        # `_resolve` -> `resolve_account` runs `tailscale whois` for
         # any well-formed tailnet (CGNAT) source IP, even an UNKNOWN one. Capping
         # only AFTER resolve would let an over-limit (or unknown-but-tailnet) IP force
         # a whois subprocess on every request — a DoS amplifier. So gate on the cheap
@@ -906,7 +906,7 @@ def build_api(
         if db.identity_exists(sess.user_id):
             # Init-once: a profile is accepted ONCE then locked (spec H4).
             raise HTTPException(status_code=409, detail="already initialized")
-        # Codex hygiene: the opaque pass-throughs `kdfSalt` and the secretbox `nonce`
+        # Wire hygiene: the opaque pass-throughs `kdfSalt` and the secretbox `nonce`
         # are stored VERBATIM (never decoded), but the wire contract is libsodium
         # URLSAFE_NO_PADDING — the browser only ever emits canonical base64url-no-pad.
         # VALIDATE (do not transform) them with the SAME rule the wire decoder uses, so
@@ -985,7 +985,7 @@ def build_api(
         ):
             raise HTTPException(status_code=403, detail="forbidden")
 
-        # Codex hygiene (mirrors identity_init): VALIDATE — never transform — the
+        # Wire hygiene (mirrors identity_init): VALIDATE — never transform — the
         # opaque `kdfSalt` + secretbox `nonce` against the SAME wire rule the decoder
         # uses, so a value violating the no-padding contract is a clean 400 rather than
         # silently persisted. Storage/return stays verbatim. Check BEFORE the DB write.

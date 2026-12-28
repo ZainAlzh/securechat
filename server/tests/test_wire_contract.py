@@ -195,7 +195,7 @@ def test_init_standard_base64_ciphertext_returns_400(app_ctx):
 
 # --------------------------------------------------------------------------- #
 # 3b. Opaque pass-throughs (kdfSalt + secretbox nonce) are VALIDATED — not     #
-#     transformed — against the same no-padding wire rule (Codex hygiene).     #
+#     transformed — against the same no-padding wire rule.                     #
 # --------------------------------------------------------------------------- #
 @pytest.mark.parametrize("field", ["kdfSalt", "nonce"])
 def test_init_malformed_kdf_salt_or_nonce_returns_400(app_ctx, field):

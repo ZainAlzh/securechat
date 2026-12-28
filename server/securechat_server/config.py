@@ -139,7 +139,7 @@ def load_config(environ: dict[str, str] | None = None) -> Config:
     #     filtered out silently.
     #   * SECURECHAT_SELF_IPS is an explicit SECURITY knob: a malformed entry FAILS LOUD
     #     (raise) rather than being silently dropped — a typo there must never silently
-    #     disable the C2 guard (Codex finding).
+    #     disable the C2 guard.
     explicit_self = [
         s.strip() for s in (env.get("SECURECHAT_SELF_IPS") or "").split(",") if s.strip()
     ]

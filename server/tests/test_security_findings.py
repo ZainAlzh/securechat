@@ -1,4 +1,4 @@
-"""Tests for the holistic Codex security review (Findings F1-F7).
+"""Regression tests for security hardening invariants (Findings F1-F7).
 
 Each test pins a SPECIFIC hardening the review required; they are written red-first
 (they fail against the pre-fix server) and assert generic, fail-closed behavior:

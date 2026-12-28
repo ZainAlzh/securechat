@@ -957,7 +957,7 @@ describe("MessagesStore — contact key rotation preserves history + chain (key 
   });
 });
 
-describe("MessagesStore — recipient binding is fail-closed across epochs (Codex review hardening)", () => {
+describe("MessagesStore — recipient binding is fail-closed across epochs", () => {
   it("REJECTS a payload addressed to a NARROWER recipient set (recipientIds bound to the fixed roster, not the payload)", async () => {
     const backend = makeBackend();
     // bob signs a VALID message addressed to ONLY [bob] (drops alice from recipientIds),

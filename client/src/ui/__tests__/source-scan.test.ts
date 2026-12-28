@@ -47,7 +47,7 @@ const FORBIDDEN: { name: string; needle: string }[] = [
  * dirs (tests legitimately reference sinks) and this scanner file itself. We deliberately
  * do NOT exclude by a `.test.ts` suffix: in this repo every test lives under __tests__, so
  * a `.test.ts` sitting OUTSIDE a __tests__ dir would be real app code and MUST be scanned —
- * excluding it by suffix would leave a gap (Codex review, C6 hardening).
+ * excluding it by suffix would leave a gap (C6 hardening).
  */
 function appSourceFiles(): string[] {
   const out: string[] = [];
@@ -120,7 +120,7 @@ describe("B7 — no service worker (v1 is manifest-only, no SW)", () => {
   it("no service-worker file is served from client/public (recursively)", () => {
     if (!existsSync(publicDir)) return; // no public dir => trivially no SW served
     // Recurse: a nested client/public/x/sw.js would also be served, so scan the whole
-    // tree, not just the top level (Codex review, C6 hardening).
+    // tree, not just the top level (C6 hardening).
     const served: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(dir)) {

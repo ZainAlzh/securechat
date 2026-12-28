@@ -204,7 +204,7 @@ def test_bootstrap_is_rate_limited_per_ip():
 
 def test_auth_challenge_is_rate_limited_per_ip():
     """POST /auth/challenge is the OTHER pre-auth, whois-spawning route. Like its
-    sibling /identity/bootstrap it is now per-IP rate limited (Codex finding) so it
+    sibling /identity/bootstrap it is per-IP rate limited so it
     cannot be used to spawn unbounded `tailscale whois` subprocesses or accrete
     session+challenge state. The first `cap` (30) requests pass; the next is 429 — and
     each route keeps its OWN counter (this does not consume the bootstrap budget)."""
@@ -231,7 +231,7 @@ def test_auth_challenge_is_rate_limited_per_ip():
 def test_bootstrap_rate_limit_runs_before_the_whois_resolve():
     """The cap is applied to the TRANSPORT source IP BEFORE the whois resolve, so an
     UNKNOWN tailnet (CGNAT) IP — which would otherwise force a whois subprocess every
-    request (DoS amplifier, Codex finding) — is rate-limited too, hitting 429 (not a
+    request (DoS amplifier) — is rate-limited too, hitting 429 (not a
     perpetual 401). A whois that never runs cannot be a DoS lever."""
     calls = {"n": 0}
 
