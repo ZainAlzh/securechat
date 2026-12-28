@@ -25,6 +25,11 @@ dev = [
     "pytest-asyncio>=0.24",
 ]
 
+[project.urls]
+Homepage = "https://github.com/ZainAlzh/securechat"
+Repository = "https://github.com/ZainAlzh/securechat"
+Issues = "https://github.com/ZainAlzh/securechat/issues"
+
 [project.scripts]
 securechat-admin = "securechat_server.cli:main"
 

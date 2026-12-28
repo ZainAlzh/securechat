@@ -1,6 +1,12 @@
 # securechat
 
-A self-hosted, end-to-end encrypted direct messenger built over Tailscale identity, libsodium (`X25519` + `Ed25519` + `XChaCha20-Poly1305` + `Argon2id`), BLAKE2b hash-chained message history, a ciphertext-only Python blind relay, Ed25519 verify-before-serve static asset delivery, and an `nftables` default-deny egress fence.
+A self-hosted, end-to-end encrypted direct messenger built over Tailscale identity, libsodium (`X25519` + `Ed25519` + `XChaCha20-Poly1305` + `Argon2id`), BLAKE2b hash-chained message history, a ciphertext-only Python blind relay, Ed25519 verify-before-serve static asset delivery, an `nftables` default-deny egress fence, and 581 automated server and client tests (+ 6 Playwright E2E specs). Part of [github.com/ZainAlzh](https://github.com/ZainAlzh).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/security-boundary-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/security-boundary-light.png">
+  <img alt="securechat four-zone zero-trust security boundary diagram covering browser crypto, Tailscale CGNAT and Ed25519 verify-before-serve gate, blind FastAPI relay, and nftables UID-972 default-deny egress fence" src="assets/security-boundary-dark.png">
+</picture>
 
 ## Why I built this
 
