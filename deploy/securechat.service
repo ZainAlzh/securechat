@@ -1,0 +1,76 @@
+[Unit]
+# securechat.service — hardened systemd unit for the SecureChat blind relay.
+# Runs uvicorn as a dedicated, static system uid (`securechat`, uid 972),
+# bound strictly to the host's tailscale0 address (never 0.0.0.0 or a LAN NIC).
+# Requires the nftables default-deny egress fence (`securechat-egress.service`)
+# and verifies the active ruleset hash before opening any socket.
+
+Description=SecureChat blind relay (E2EE DM over Tailscale, egress-isolated)
+
+Requires=securechat-egress.service
+After=securechat-egress.service network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=securechat
+Group=securechat
+
+# Host-local environment (root:securechat 0640, never committed):
+#   SECURECHAT_PORT=8787
+#   SECURECHAT_DATA_DIR=/var/lib/securechat/data
+#   SECURECHAT_IDENTITY_MAP=/etc/securechat/identity_map.json
+#   SECURECHAT_ORIGIN=https://<magicdns-name>:8787
+#   SECURECHAT_ALLOWED_HOSTS=<magicdns-name>
+#   SECURECHAT_SELF_IPS=<tailscale0-ip>   (auto-populated by securechat-launch)
+#   SECURECHAT_CLIENT_DIST=/var/lib/securechat/release
+#   SECURECHAT_RELEASE_PUBKEY=/etc/securechat/release-pubkey.pem
+EnvironmentFile=-/etc/securechat/securechat.env
+
+# ExecStartPre #1 (root, fail-closed): verify active nftables egress fence hash & uid.
+ExecStartPre=+/usr/local/sbin/securechat-verify-fence
+
+# ExecStartPre #2 (root, fail-closed): resolve tailscale0 IPv4 into /run/securechat/bind.env.
+ExecStartPre=+/usr/local/sbin/securechat-resolve-bind
+
+# Launcher sources /run/securechat/bind.env and execs uvicorn bound strictly to tailscale0.
+ExecStart=/usr/local/sbin/securechat-launch
+
+Restart=on-failure
+RestartSec=2s
+
+WorkingDirectory=/var/lib/securechat
+RuntimeDirectory=securechat
+RuntimeDirectoryMode=0710
+
+# Sandbox hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @obsolete @mount @swap @reboot @raw-io
+UMask=0077
+
+# Keep release dist and pinned pubkey outside ReadWritePaths so the relay cannot rewrite them.
+ReadWritePaths=/var/lib/securechat/data
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

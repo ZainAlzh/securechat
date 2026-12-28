@@ -1,0 +1,40 @@
+# securechat-egress.nft — OS egress default-deny wall for the SecureChat service uid.
+#
+# Policy: for the dedicated `securechat` system uid (@SECURECHAT_UID@), default-deny
+# EVERY new outbound connection (IPv4, IPv6, UDP/DNS, ICMP, loopback TCP, LAN/RFC1918,
+# and public internet) and permit ONLY reply-direction packets for already-established
+# inbound tailnet connections (`ct state established,related ct direction reply accept`).
+#
+# Caller identity is resolved via the local tailscaled Unix-domain socket
+# (`/var/run/tailscale/tailscaled.sock`), governed by filesystem permissions rather
+# than TCP localhost, so no loopback TCP egress allow is needed or granted.
+#
+# Idempotent flush-add prelude guarantees `nft -f` atomically replaces the table
+# without duplicating rules or drifting the pinned ruleset hash.
+table inet securechat_fence {}
+delete table inet securechat_fence
+
+table inet securechat_fence {
+
+  # Named counters asserted by deploy/test_isolation.sh to prove deny rules fire.
+  counter sc_drop_v4_tcp  { }
+  counter sc_drop_v6_tcp  { }
+  counter sc_drop_udp     { }   # covers outbound UDP incl. DNS :53
+  counter sc_drop_other   { }   # any other L4 (ICMP echo, etc.) emitted by this uid
+
+  chain securechat_out {
+    # Positive-match output chain: every rule explicitly matches `meta skuid @SECURECHAT_UID@`
+    # so traffic from other uids and ownerless kernel packets pass untouched via `policy accept`.
+    type filter hook output priority filter; policy accept;
+
+    # Allow ONLY reply-direction packets on connections originated by an inbound tailnet client.
+    meta skuid @SECURECHAT_UID@ ct state established,related ct direction reply accept
+
+    # Deny and count every new outbound flow from the service uid (loopback TCP, private LAN /
+    # RFC1918 services, DNS, and internet destinations alike).
+    meta skuid @SECURECHAT_UID@ meta nfproto ipv4 meta l4proto tcp counter name sc_drop_v4_tcp drop
+    meta skuid @SECURECHAT_UID@ meta nfproto ipv6 meta l4proto tcp counter name sc_drop_v6_tcp drop
+    meta skuid @SECURECHAT_UID@ meta l4proto udp counter name sc_drop_udp drop
+    meta skuid @SECURECHAT_UID@ counter name sc_drop_other drop
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "__doc__": [
+    "SecureChat host-local identity map TEMPLATE.",
+    "",
+    "Maps each verified Tailscale UserProfile.LoginName returned by",
+    "`tailscale whois --json <src_ip>` to { \"userId\": <id>, \"role\": \"owner\" | \"member\" }.",
+    "",
+    "Never commit a real identity map. Use deploy/provision.sh to write the",
+    "populated JSON file to /etc/securechat/identity_map.json (root:securechat 0640).",
+    "Remove this __doc__ key in the live file.",
+    "",
+    "Hub-and-spoke DM pairs are derived automatically from role == 'owner' paired",
+    "with every non-owner member using canonical sorted conversation IDs (e.g.",
+    "alice|bob, alice|carol). Member-to-member DMs are rejected by the server."
+  ],
+  "alice@example.invalid": { "userId": "alice", "role": "owner" },
+  "bob@example.invalid": { "userId": "bob", "role": "member" },
+  "carol@example.invalid": { "userId": "carol", "role": "member" }
+}

@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+server/build/
+server/data/
+server/.venv/
+client/node_modules/
+client/dist/
+client/test-results/
+client/playwright-report/
+deploy/release-signing*.pem
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.DS_Store

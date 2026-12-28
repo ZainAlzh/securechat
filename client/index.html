@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <!--
+      The AUTHORITATIVE CSP is the server response header (spec B6 — set in
+      securechat_server/app.py). This meta tag is defense-in-depth for the
+      directives that are honored in <meta> (note: frame-ancestors / form-action
+      are ignored in meta and rely on the header). It mirrors the header:
+      strict script-src 'self', no inline/eval, Trusted Types required.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; connect-src 'self'; img-src 'self' blob:; worker-src 'none'; require-trusted-types-for 'script'; trusted-types securechat"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light" />
+    <title>SecureChat</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+  </head>
+  <body>
+    <!-- Single mount point. NO inline script anywhere (CSP script-src 'self'). -->
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

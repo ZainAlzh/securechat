@@ -1,0 +1,1182 @@
+/* src/ui/theme.css — SecureChat "Cool Mist" design system (Task 3.6).
+ *
+ * One stylesheet, imported once from main.ts. NO CDN / web fonts (CSP
+ * default-src 'self'): a refined SYSTEM stack only — zero network / supply-chain
+ * surface. All tokens are CSS custom properties so the palette lives in one place.
+ *
+ * CONTRAST (verified against WCAG 2.1, body >=4.5:1, large >=3:1):
+ *   --ink     #2b3245 on --bg #f6f8fc      ~12:1
+ *   --ink-muted #586079 on --bg #f6f8fc    ~5.8:1  (secondary text + placeholders)
+ *   #ffffff on --bubble-mine #4f5fd6       ~5.4:1  (white text on "my" bubble)
+ *   --ink on --bubble-theirs #eef1f8       ~11:1   ("their" bubble)
+ * --accent #7c8cf8 is reserved for accents/links/online-dot/focus-rings (NOT for
+ * white text — it is too light, <4.5:1 with white).
+ */
+
+:root {
+  /* Spec §11 identity hues — preserved exactly. */
+  --bg: #f6f8fc;
+  --surface: #ffffff;
+  --ink: #2b3245;
+  --accent: #7c8cf8;
+  --border: #eef1f8;
+
+  /* Secondary text that MUST hit >=4.5:1 on --bg (verified ~5.8:1). */
+  --ink-muted: #586079;
+
+  /* Message bubbles. "mine" = a deeper periwinkle so white text clears 4.5:1
+   * (verified ~5.4:1). "theirs" = the soft border grey with high-contrast ink. */
+  --bubble-mine: #4f5fd6;
+  --bubble-mine-ink: #ffffff;
+  --bubble-theirs: var(--border);
+  --bubble-theirs-ink: var(--ink);
+
+  /* Status hues (used for dots/badges only; text on these never below 4.5:1). */
+  --online: #3fae7a;
+  --online-deep: #1f7a4f;   /* darker green for text-on-bg */
+  --warn-bg: #fff3f3;
+  --warn-border: #f3c9c9;
+  --warn-ink: #8a2b2b;      /* ~6:1 on --warn-bg */
+
+  /* Surfaces / rhythm. */
+  --radius-bubble: 16px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --shadow-soft: 0 1px 2px rgba(43, 50, 69, 0.05), 0 4px 16px rgba(43, 50, 69, 0.05);
+  --shadow-modal: 0 12px 40px rgba(43, 50, 69, 0.18);
+  /* Quiet elevation for chat surfaces (bubbles, raised controls on hover). */
+  --shadow-bubble: 0 1px 1px rgba(43, 50, 69, 0.04), 0 2px 6px rgba(43, 50, 69, 0.05);
+  --shadow-raise: 0 2px 10px rgba(43, 50, 69, 0.09);
+  /* Soft periwinkle focus halo for fields (sits inside the global focus-visible ring). */
+  --ring-accent: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+
+  /* Type — refined SYSTEM stack (no novelty/web font). Character comes from
+   * weight/size/tracking rhythm, not a downloaded face. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --measure: 70ch; /* body line length cap ~65-75ch */
+
+  /* Semantic z-index scale (no 9999). */
+  --z-sidebar: 10;
+  --z-sticky: 20;
+  --z-modal-backdrop: 30;
+  --z-modal: 40;
+  --z-toast: 50;
+  --z-tooltip: 60;
+
+  /* Motion. Natural deceleration only — no bounce/elastic (those read as dated). */
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-quick: 120ms;
+  --dur-fast: 140ms;
+  --dur-calm: 320ms;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  /* The app owns its OWN scroll (only the message list scrolls). Lock the page so
+   * hitting the top/bottom of the chat never scrolls the document and exposes the
+   * background edges (the reported "it scrolls the page, not the chat" bug). */
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#app {
+  height: 100%;
+}
+
+/* Periwinkle focus rings everywhere — never remove the outline, restyle it. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ---------- App shell ---------- */
+.sc-app {
+  /* Dynamic viewport height: on phones this tracks the address bar + on-screen
+   * keyboard, so the composer is never pushed under the fold (the reported
+   * "input/reply box gets hidden" bug). `vh` is the fallback for old browsers. */
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ---------- Locked / login screens ---------- */
+.sc-locked {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+}
+
+.sc-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-soft);
+  padding: var(--space-6);
+  /* The locked/login card settles in gently on arrival. */
+  animation: sc-pop var(--dur-calm) var(--ease-out-quint) both;
+}
+
+.sc-wordmark {
+  font-weight: 700;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin: 0 0 var(--space-2);
+}
+
+.sc-sub {
+  color: var(--ink-muted);
+  margin: 0 0 var(--space-5);
+  font-size: 0.95rem;
+}
+
+.sc-label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-bottom: var(--space-2);
+  color: var(--ink);
+}
+
+.sc-input {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  /* >=16px so iOS Safari does NOT auto-zoom the page when the field is focused. */
+  font-size: 16px;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease,
+    background var(--dur-fast) ease;
+}
+.sc-input::placeholder {
+  color: var(--ink-muted);
+}
+/* Field focus: accent border + soft halo (the global focus-visible ring still shows for
+ * keyboard users — this adds calm feedback for pointer focus too). */
+.sc-input:focus {
+  border-color: var(--accent);
+  box-shadow: var(--ring-accent);
+  background: var(--surface);
+}
+
+.sc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--bubble-mine);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: var(--shadow-bubble);
+  transition: filter var(--dur-fast) ease, opacity var(--dur-fast) ease,
+    transform var(--dur-quick) var(--ease-out-quart), box-shadow var(--dur-fast) ease;
+}
+.sc-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: var(--shadow-raise);
+}
+/* Press feedback: a small, immediate settle (no bounce). */
+.sc-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(0.98);
+  box-shadow: var(--shadow-bubble);
+}
+.sc-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.sc-btn--ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--border);
+  box-shadow: none;
+}
+.sc-btn--ghost:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  box-shadow: none;
+}
+.sc-btn--block {
+  width: 100%;
+}
+
+.sc-error {
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  border-radius: var(--radius-card);
+  color: var(--warn-ink);
+  font-size: 0.9rem;
+}
+
+/* Text-only links used on the device quick-unlock + setup screens (recovery paths). */
+.sc-link {
+  display: inline-block;
+  margin-top: var(--space-3);
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.sc-link:hover {
+  opacity: 0.85;
+}
+.sc-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+/* The alternate-action row on the quick-unlock screen (passphrase fallback + forget). */
+.sc-quick-alt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+/* Right-aligned header action cluster (Forget this device + Lock). */
+.sc-sidebar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Generated passphrase block (first login). Monospace for legible word reading. */
+.sc-passphrase {
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  background: var(--bg);
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius-card);
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font-size: 1.05rem;
+  line-height: 1.8;
+  color: var(--ink);
+  word-spacing: 0.25em;
+}
+
+.sc-ack {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+.sc-ack input {
+  margin-top: 3px;
+}
+
+/* ---------- Two-pane layout ---------- */
+.sc-shell {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  min-height: 0;
+}
+
+.sc-sidebar {
+  position: relative;
+  z-index: var(--z-sidebar);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sc-sidebar__head {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sc-me {
+  display: flex;
+  flex-direction: column;
+}
+.sc-me__name {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.sc-me__status {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.sc-dmlist {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2);
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.sc-dm {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--ink);
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease, transform var(--dur-quick) var(--ease-out-quart);
+  /* Rows ease in on first paint / when the roster grows (a peer is provisioned). */
+  animation: sc-rise-sm var(--dur-calm) var(--ease-out-quint) both;
+}
+.sc-dm:hover {
+  background: var(--bg);
+}
+.sc-dm:active {
+  transform: scale(0.99);
+}
+.sc-dm[aria-current="true"] {
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+  box-shadow: var(--shadow-bubble);
+}
+/* The roster is a tiny, fixed set (<=3 DMs): stagger the entrance with nth-child so no
+ * per-row markup is needed. Total stagger stays well under ~150ms. */
+.sc-dmlist li:nth-child(1) .sc-dm { animation-delay: 0ms; }
+.sc-dmlist li:nth-child(2) .sc-dm { animation-delay: 50ms; }
+.sc-dmlist li:nth-child(3) .sc-dm { animation-delay: 100ms; }
+
+.sc-dm__avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: color-mix(in srgb, var(--ink) 86%, var(--accent));
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.sc-dm__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sc-dm__name {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.sc-dm__meta {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.sc-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  border: 1px solid var(--ink-muted);
+}
+.sc-dot--online {
+  background: var(--online);
+  border-color: var(--online-deep);
+  /* A faint, slow halo so "online" reads as live without drawing the eye. */
+  animation: sc-dot-pulse 2.4s var(--ease-out-quint) infinite;
+}
+
+.sc-lock-ind {
+  font-size: 0.85rem;
+}
+
+.sc-badge-warn {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-ink);
+}
+
+/* ---------- Conversation pane ---------- */
+.sc-conv {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  background: var(--bg);
+}
+
+.sc-conv__head {
+  /* Pinned top bar: never shrinks, never scrolls away. */
+  flex: 0 0 auto;
+  z-index: var(--z-sticky);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sc-back {
+  /* Hidden on desktop; the mobile media query flips it to inline-flex. */
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  transition: background var(--dur-quick) ease, color var(--dur-quick) ease,
+    border-color var(--dur-quick) ease, transform var(--dur-quick) var(--ease-out-quart);
+}
+.sc-back:hover {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.sc-back:active {
+  transform: scale(0.92);
+}
+
+/* Inline line-icon sizing (the SVGs rendered in app.ts). Clicks pass through to the
+ * button so the SVG path is never the event target. */
+.sc-ico {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  pointer-events: none;
+}
+
+.sc-conv__title {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.sc-conv__spacer {
+  flex: 1;
+}
+
+.sc-banner {
+  padding: var(--space-3) var(--space-5);
+  background: var(--warn-bg);
+  border-bottom: 1px solid var(--warn-border);
+  color: var(--warn-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  /* A safety/integrity warning slides in so the change is noticed, not jarring. */
+  animation: sc-slide-down var(--dur-calm) var(--ease-out-quint) both;
+}
+
+.sc-messages {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  /* Keep scrolling INSIDE the list — never chain to the page at the ends. */
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  min-height: 0;
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sc-empty {
+  margin: auto;
+  text-align: center;
+  color: var(--ink-muted);
+  max-width: 40ch;
+}
+
+.sc-datesep {
+  align-self: center;
+  margin: var(--space-3) 0;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-3);
+  box-shadow: var(--shadow-bubble);
+  animation: sc-fade var(--dur-calm) ease both;
+}
+
+/* Bubbles. Staggered gentle slide-up + fade, but visible by DEFAULT — the
+ * animation only plays the entrance; content is never hidden behind a class. */
+.sc-row {
+  display: flex;
+  max-width: var(--measure);
+}
+.sc-row--mine {
+  align-self: flex-end;
+  justify-content: flex-end;
+}
+.sc-row--theirs {
+  align-self: flex-start;
+}
+
+.sc-bubble {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-bubble);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  box-shadow: var(--shadow-bubble);
+  animation: sc-rise var(--dur-calm) var(--ease-out-quint) both;
+}
+.sc-row--mine .sc-bubble {
+  background: var(--bubble-mine);
+  color: var(--bubble-mine-ink);
+  border-bottom-right-radius: 4px;
+  /* my own message eases in from the right (the send side) */
+  animation-name: sc-rise-right;
+}
+.sc-row--theirs .sc-bubble {
+  background: var(--bubble-theirs);
+  color: var(--bubble-theirs-ink);
+  border-bottom-left-radius: 4px;
+  /* a received message eases in from the left */
+  animation-name: sc-rise-left;
+}
+
+.sc-bubble__meta {
+  margin-top: var(--space-1);
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+.sc-row--mine .sc-bubble__meta {
+  text-align: right;
+}
+
+.sc-failed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.78rem;
+  color: var(--warn-ink);
+}
+.sc-retry {
+  background: transparent;
+  border: 1px solid var(--warn-border);
+  color: var(--warn-ink);
+  border-radius: var(--radius-pill);
+  padding: 1px var(--space-2);
+  font-size: 0.75rem;
+}
+
+.sc-thumb {
+  display: block;
+  max-width: 220px;
+  max-height: 220px;
+  border-radius: var(--radius-card);
+  cursor: zoom-in;
+  margin-bottom: var(--space-1);
+}
+
+/* ---------- Reply (Discord-style quote) ---------- */
+/* The row aligns the bubble + a hover-revealed reply affordance. */
+.sc-row {
+  align-items: center;
+  gap: var(--space-2);
+}
+/* The little ↩ reply button sits beside the bubble; hidden until row hover/focus so the
+ * timeline stays clean (still keyboard-reachable via focus). */
+.sc-reply-btn {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-muted);
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  opacity: 0;
+  transition: opacity var(--dur-quick, 0.12s) ease, color 0.12s ease;
+  order: 2;
+}
+.sc-row--mine .sc-reply-btn {
+  order: -1; /* on my own (right-aligned) rows, put the button to the LEFT of the bubble */
+}
+.sc-row:hover .sc-reply-btn,
+.sc-reply-btn:focus-visible {
+  opacity: 1;
+}
+.sc-reply-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+@media (hover: none) {
+  /* Touch: no hover — keep the affordance always visible but quiet. */
+  .sc-reply-btn {
+    opacity: 0.55;
+  }
+}
+
+/* The quoted preview rendered ABOVE a reply bubble (sender + snippet, from local history). */
+.sc-quote {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
+  width: 100%;
+  text-align: left;
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.sc-quote--missing {
+  cursor: default;
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--ink-muted) 9%, transparent);
+}
+.sc-quote__who {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+.sc-quote__text {
+  font-size: 0.8rem;
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Brief highlight pulse when the user jumps to a quoted original. */
+.sc-bubble--highlight {
+  animation: sc-quote-flash 1.6s ease;
+}
+@keyframes sc-quote-flash {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  20% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+}
+
+/* The compose banner showing the message being replied to, above the input. */
+.sc-replybar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  /* Slides up out of the composer when you pick a message to reply to. */
+  animation: sc-slide-up var(--dur-fast) var(--ease-out-expo) both;
+}
+.sc-replybar__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.sc-replybar__label {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+.sc-replybar__label strong {
+  color: var(--accent);
+}
+.sc-replybar__text {
+  font-size: 0.82rem;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sc-replybar__cancel {
+  width: 32px;
+  height: 32px;
+  font-size: 1.1rem;
+}
+
+@keyframes sc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Composer ---------- */
+/* "<name> is typing" — a small floating pill that pops up just above the input
+ * (Snapchat-style), with three bouncing dots. Ephemeral, carries NO message content.
+ * flex:none so it never steals the composer's height. */
+.sc-typing {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin: var(--space-1) var(--space-4) calc(-1 * var(--space-1));
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-raise);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  transform-origin: left bottom;
+  animation: sc-typing-pop var(--dur-calm) var(--ease-out-expo) both;
+}
+.sc-typing__dots {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+}
+.sc-typing__dots i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  animation: sc-typing-bob 1.2s var(--ease-out-quint) infinite;
+}
+.sc-typing__dots i:nth-child(2) {
+  animation-delay: 0.16s;
+}
+.sc-typing__dots i:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+.sc-composer {
+  /* Pinned bottom bar: never shrinks, never scrolls away. */
+  flex: 0 0 auto;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  /* A soft upward shadow lifts the composer off the message list as its own layer. */
+  box-shadow: 0 -4px 16px rgba(43, 50, 69, 0.04);
+}
+.sc-composer__input {
+  flex: 1;
+  resize: none;
+  max-height: 140px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  /* >=16px so iOS Safari does NOT auto-zoom when you tap the message box. */
+  font-size: 16px;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease,
+    background var(--dur-fast) ease;
+}
+.sc-composer__input::placeholder {
+  color: var(--ink-muted);
+}
+.sc-composer__input:focus {
+  border-color: var(--accent);
+  box-shadow: var(--ring-accent);
+  background: var(--surface);
+}
+.sc-iconbtn {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  transition: color var(--dur-quick) ease, background var(--dur-quick) ease,
+    border-color var(--dur-quick) ease, box-shadow var(--dur-fast) ease,
+    transform var(--dur-quick) var(--ease-out-quart);
+}
+.sc-iconbtn:hover:not(:disabled) {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  box-shadow: var(--shadow-raise);
+}
+.sc-iconbtn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.97);
+  box-shadow: none;
+}
+.sc-iconbtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.sc-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Modal (identity-changed / verification) ---------- */
+.sc-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal-backdrop);
+  background: rgba(43, 50, 69, 0.4);
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  animation: sc-fade var(--dur-fast) ease both;
+}
+.sc-modal {
+  position: relative;
+  z-index: var(--z-modal);
+  width: 100%;
+  max-width: 460px;
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-modal);
+  padding: var(--space-6);
+  /* The panel rises into the faded backdrop (confident ease, no bounce). */
+  animation: sc-modal-in var(--dur-calm) var(--ease-out-expo) both;
+}
+.sc-modal__title {
+  margin: 0 0 var(--space-3);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.sc-safety {
+  margin: var(--space-3) 0;
+  padding: var(--space-4);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  line-height: 1.7;
+  word-spacing: 0.2em;
+  color: var(--ink);
+}
+.sc-modal__actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  justify-content: flex-end;
+}
+
+@keyframes sc-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Small directional rise — sidebar rows, typing note. */
+@keyframes sc-rise-sm {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sc-typing-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Card / lightbox image arrival: fade + rise + a hair of scale. */
+@keyframes sc-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Modal panel rising into the backdrop. */
+@keyframes sc-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Banner dropping in from just above. */
+@keyframes sc-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Faint live halo on the online dot (layout-safe: only box-shadow changes). */
+@keyframes sc-dot-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--online) 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 5px transparent;
+  }
+}
+
+/* Directional message entrance: mine from the right, theirs from the left. */
+@keyframes sc-rise-right {
+  from {
+    opacity: 0;
+    transform: translate(10px, 6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sc-rise-left {
+  from {
+    opacity: 0;
+    transform: translate(-10px, 6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Reply bar sliding up out of the composer. */
+@keyframes sc-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Typing pill popping in above the input. */
+@keyframes sc-typing-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* The three bouncing typing dots (staggered via nth-child delays). */
+@keyframes sc-typing-bob {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+/* Mobile pane swap (seamless back): the entering pane slides in horizontally. */
+@keyframes sc-pane-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sc-pane-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Lightbox for full image. */
+.sc-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: rgba(43, 50, 69, 0.82);
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  cursor: zoom-out;
+  animation: sc-fade var(--dur-fast) ease both;
+}
+.sc-lightbox img {
+  max-width: 92vw;
+  max-height: 88vh;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-modal);
+  animation: sc-pop var(--dur-calm) var(--ease-out-expo) both;
+}
+
+/* ---------- Mobile: collapse to single column ---------- */
+@media (max-width: 720px) {
+  .sc-shell {
+    grid-template-columns: 1fr;
+  }
+  /* In conversation view, hide the sidebar; show the back button. */
+  .sc-shell[data-view="conv"] .sc-sidebar {
+    display: none;
+  }
+  .sc-shell[data-view="list"] .sc-conv {
+    display: none;
+  }
+  .sc-shell[data-view="conv"] .sc-back {
+    display: inline-flex;
+  }
+  /* Seamless swap: opening a chat slides the conversation in from the right; tapping
+   * back slides the contact list in from the left. */
+  .sc-shell[data-view="conv"] .sc-conv {
+    animation: sc-pane-in-right var(--dur-calm) var(--ease-out-expo) both;
+  }
+  .sc-shell[data-view="list"] .sc-sidebar {
+    animation: sc-pane-in-left var(--dur-calm) var(--ease-out-expo) both;
+  }
+}
+
+/* ---------- Reduced motion: instant / crossfade alternatives ---------- */
+@media (prefers-reduced-motion: reduce) {
+  /* Entrances collapse to a quick crossfade; the bubble keeps a gentle fade. */
+  .sc-bubble {
+    animation: sc-fade var(--dur-fast) ease both;
+  }
+  .sc-card,
+  .sc-modal,
+  .sc-lightbox img,
+  .sc-banner,
+  .sc-typing,
+  .sc-replybar,
+  .sc-datesep,
+  .sc-dm {
+    animation: sc-fade var(--dur-fast) ease both;
+  }
+  /* No looping or transform motion: backdrop, lightbox, the online halo, the typing
+   * dots, and the mobile pane swap all go still. */
+  .sc-backdrop,
+  .sc-lightbox,
+  .sc-dot--online,
+  .sc-typing__dots i,
+  .sc-shell[data-view="conv"] .sc-conv,
+  .sc-shell[data-view="list"] .sc-sidebar {
+    animation: none;
+  }
+  .sc-dmlist li:nth-child(1) .sc-dm,
+  .sc-dmlist li:nth-child(2) .sc-dm,
+  .sc-dmlist li:nth-child(3) .sc-dm {
+    animation-delay: 0ms;
+  }
+  * {
+    scroll-behavior: auto;
+  }
+}
